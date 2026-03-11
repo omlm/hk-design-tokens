@@ -1,6 +1,836 @@
-<html>
-    <head></head>
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MM Sport – Onboarding</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-canvas: #17191c;
+      --bg-primary: #26282b;
+      --accent: #ff1a6e;
+      --accent-dim: rgba(255,26,110,0.08);
+      --yellow: #f9c414;
+      --yellow-bg: rgba(249,196,20,0.2);
+      --text: #ffffff;
+      --text-muted: #adadad;
+    }
+
+    body {
+      background: #0d0f12;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Outfit', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Phone shell ── */
+    .phone {
+      width: 402px;
+      height: 874px;
+      background: var(--bg-canvas);
+      border-radius: 44px;
+      overflow: hidden;
+      position: relative;
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.08),
+        0 40px 100px rgba(0,0,0,0.7),
+        0 8px 20px rgba(0,0,0,0.4);
+    }
+
+    /* ── Screen system ── */
+    .screen {
+      position: absolute;
+      inset: 0;
+      background: var(--bg-canvas);
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(32px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      will-change: transform, opacity;
+    }
+    .screen.active {
+      opacity: 1;
+      pointer-events: all;
+      transform: translateX(0);
+    }
+    .screen.exit {
+      opacity: 0;
+      transform: translateX(-32px);
+      pointer-events: none;
+    }
+    .screen.exit-back {
+      opacity: 0;
+      transform: translateX(32px);
+      pointer-events: none;
+    }
+
+    /* ── iOS status bar ── */
+    .status-bar {
+      height: 47px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      flex-shrink: 0;
+    }
+    .status-time {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.4px;
+      padding-left: 8px;
+    }
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ── Top nav (back + progress) ── */
+    .page-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 56px;
+      padding: 0 32px;
+      flex-shrink: 0;
+    }
+    .btn-back {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      opacity: 0.85;
+      transition: opacity 0.15s;
+    }
+    .btn-back:hover { opacity: 1; }
+
+    .progress {
+      flex: 1;
+      display: flex;
+      gap: 12px;
+      height: 12px;
+    }
+    .progress-step {
+      flex: 1;
+      height: 100%;
+      border-radius: 10px;
+      background: var(--bg-primary);
+      transition: background 0.4s ease;
+    }
+    .progress-step.on { background: var(--accent); }
+
+    /* ── Scrollable body ── */
+    .page-body {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 0 32px 56px;
+      display: flex;
+      flex-direction: column;
+    }
+    .page-body::-webkit-scrollbar { display: none; }
+
+    /* ── Typography ── */
+    .page-title {
+      font-size: 36px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.15;
+      margin-top: 16px;
+      margin-bottom: 32px;
+    }
+
+    /* ── Card lists ── */
+    .card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Focus / select card */
+    .card-select {
+      width: 100%;
+      background: var(--bg-primary);
+      border: 2px solid transparent;
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .card-select:hover { background: #2e3135; }
+    .card-select.on {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+    .card-select-body { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .card-select-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 24px;
+      letter-spacing: 0.4px;
+    }
+    .card-select-desc {
+      font-size: 16px;
+      font-weight: 300;
+      color: var(--text);
+      line-height: 1.15;
+    }
+    .check-ring {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.2);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .card-select.on .check-ring {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .check-ring svg { opacity: 0; transition: opacity 0.2s; }
+    .card-select.on .check-ring svg { opacity: 1; }
+
+    /* Priority card */
+    .card-priority {
+      width: 100%;
+      background: var(--bg-primary);
+      border: 2px solid transparent;
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .card-priority:hover { background: #2e3135; }
+    .card-priority.on {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+    .card-priority-body { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .card-priority-desc {
+      font-size: 16px;
+      font-weight: 300;
+      color: var(--text);
+      line-height: 1.15;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 8px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--text-muted);
+      letter-spacing: 0.24px;
+      align-self: flex-start;
+    }
+    .drag-icon { flex-shrink: 0; opacity: 0.3; }
+
+    /* Strength card */
+    .card-strength {
+      width: 100%;
+      background: var(--bg-primary);
+      border: 2px solid transparent;
+      border-radius: 12px;
+      height: 64px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .card-strength:hover { background: #2e3135; }
+    .card-strength.on {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+    .card-strength-text {
+      font-size: 16px;
+      font-weight: 300;
+      color: var(--text);
+      line-height: 1.15;
+    }
+
+    /* ── Buttons ── */
+    .btn-cta {
+      width: 100%;
+      height: 48px;
+      background: var(--accent);
+      color: var(--text);
+      border: none;
+      border-radius: 999px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 18px;
+      font-weight: 500;
+      letter-spacing: 0.36px;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: opacity 0.2s, transform 0.15s;
+      flex-shrink: 0;
+    }
+    .btn-cta:hover:not(.dim) { transform: scale(1.01); }
+    .btn-cta:active:not(.dim) { transform: scale(0.99); }
+    .btn-cta.dim {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    /* ── Spacer ── */
+    .spacer { flex: 1; min-height: 24px; }
+
+    /* ── Intro-specific ── */
+    .badge {
+      align-self: center;
+      padding: 8px 16px;
+      background: var(--yellow-bg);
+      border-radius: 100px;
+      font-size: 16px;
+      font-weight: 300;
+      color: var(--yellow);
+      margin-top: 24px;
+      margin-bottom: 0;
+    }
+
+    .logo-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px 0;
+    }
+
+    /* SVG logo approximation */
+    .logo-svg {
+      width: 194px;
+      height: 194px;
+    }
+
+    .intro-title {
+      font-size: 36px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.15;
+    }
+    .intro-body {
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--text);
+      line-height: 1.35;
+      margin-top: 16px;
+    }
+
+    /* ── Summary ── */
+    .summary-intro {
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--text);
+      line-height: 1.35;
+    }
+    .summary-points {
+      list-style: decimal;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .summary-points li {
+      font-size: 16px;
+      font-weight: 300;
+      color: var(--text);
+      line-height: 1.4;
+      padding-left: 4px;
+    }
+    .summary-points a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+  </style>
+</head>
 <body>
-    <button>Hit me!</button>
+
+<div class="phone">
+
+  <!-- ═══════════════ SCREEN 0 – INTRO ═══════════════ -->
+  <div class="screen active" id="s0">
+    <div class="status-bar">
+      <span class="status-time">9:41</span>
+      <div class="status-icons">
+        <svg width="20" height="12" viewBox="0 0 20 12" fill="white">
+          <rect x="0" y="8" width="3.5" height="4" rx="0.5"/>
+          <rect x="5" y="5" width="3.5" height="7" rx="0.5"/>
+          <rect x="10" y="2" width="3.5" height="10" rx="0.5"/>
+          <rect x="15" y="0" width="3.5" height="12" rx="0.5" opacity="0.3"/>
+        </svg>
+        <svg width="16" height="13" viewBox="0 0 16 13" fill="white">
+          <path d="M8 2.5C5.5 2.5 3.2 3.5 1.5 5.2L0 3.7C2.1 1.4 5 0 8 0s5.9 1.4 8 3.7L14.5 5.2C12.8 3.5 10.5 2.5 8 2.5z"/>
+          <path d="M8 6.5c-1.4 0-2.7.5-3.7 1.4L3 6.5C4.4 5.1 6.1 4.2 8 4.2s3.6.9 5 2.3L11.7 7.9C10.7 7 9.4 6.5 8 6.5z"/>
+          <circle cx="8" cy="11" r="2"/>
+        </svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none">
+          <rect x="0.5" y="0.5" width="22" height="12" rx="3.5" stroke="white" stroke-opacity="0.4"/>
+          <rect x="2" y="2" width="15" height="9" rx="2" fill="white"/>
+          <path d="M24.5 4.5v4a2 2 0 0 0 0-4z" fill="white" opacity="0.5"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="page-body">
+      <span class="badge">Onboarding v6</span>
+
+      <div class="logo-wrap">
+        <!-- MM Sport logo (SVG approximation) -->
+        <svg class="logo-svg" viewBox="0 0 194 194" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="97" cy="97" r="97" fill="#1e2025"/>
+          <!-- Leaf / teardrop shape -->
+          <path d="M97 38C80 38 66 52 66 70C66 88 80 108 97 122C114 108 128 88 128 70C128 52 114 38 97 38Z" fill="white"/>
+          <text x="97" y="155" text-anchor="middle" font-family="Outfit,sans-serif" font-weight="700" font-size="18" fill="white" letter-spacing="1">MM Sport</text>
+          <text x="97" y="174" text-anchor="middle" font-family="Outfit,sans-serif" font-weight="300" font-size="10" fill="#888" letter-spacing="0.5">by MentalMomentum</text>
+        </svg>
+      </div>
+
+      <div>
+        <h1 class="intro-title">Velkommen, Erik!</h1>
+        <p class="intro-body">Med MM Sport kan du jobbe med å løfte ditt mentale momentum.<br><br>Som en start vil vi lære litt om deg, og dine tanker rundt idretten din.</p>
+      </div>
+
+      <div class="spacer"></div>
+
+      <button class="btn-cta" id="intro-btn">
+        Kom i gang
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M5 12h14M13 6l6 6-6 6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SCREEN 1 – FOCUS ═══════════════ -->
+  <div class="screen" id="s1">
+    <div class="status-bar">
+      <span class="status-time">9:41</span>
+      <div class="status-icons">
+        <svg width="20" height="12" viewBox="0 0 20 12" fill="white"><rect x="0" y="8" width="3.5" height="4" rx="0.5"/><rect x="5" y="5" width="3.5" height="7" rx="0.5"/><rect x="10" y="2" width="3.5" height="10" rx="0.5"/><rect x="15" y="0" width="3.5" height="12" rx="0.5" opacity="0.3"/></svg>
+        <svg width="16" height="13" viewBox="0 0 16 13" fill="white"><path d="M8 2.5C5.5 2.5 3.2 3.5 1.5 5.2L0 3.7C2.1 1.4 5 0 8 0s5.9 1.4 8 3.7L14.5 5.2C12.8 3.5 10.5 2.5 8 2.5z"/><path d="M8 6.5c-1.4 0-2.7.5-3.7 1.4L3 6.5C4.4 5.1 6.1 4.2 8 4.2s3.6.9 5 2.3L11.7 7.9C10.7 7 9.4 6.5 8 6.5z"/><circle cx="8" cy="11" r="2"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="3.5" stroke="white" stroke-opacity="0.4"/><rect x="2" y="2" width="15" height="9" rx="2" fill="white"/><path d="M24.5 4.5v4a2 2 0 0 0 0-4z" fill="white" opacity="0.5"/></svg>
+      </div>
+    </div>
+    <div class="page-top">
+      <button class="btn-back" id="s1-back">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M19 12H5M11 6l-6 6 6 6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <div class="progress">
+        <div class="progress-step on"></div>
+        <div class="progress-step"></div>
+        <div class="progress-step"></div>
+        <div class="progress-step"></div>
+      </div>
+    </div>
+    <div class="page-body">
+      <h2 class="page-title">Hva er viktigst for deg og i idretten din?</h2>
+      <div class="card-list" id="focus-list">
+        <button class="card-select" data-val="social">
+          <div class="card-select-body">
+            <span class="card-select-title">Det sosiale</span>
+            <span class="card-select-desc">Jeg vil holde på med noe som er gøy, og få oppleve samholdet i laget.</span>
+          </div>
+          <div class="check-ring">
+            <svg width="14" height="10" viewBox="0 0 14 10" fill="none"><path d="M1 5L5 9L13 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+        </button>
+        <button class="card-select" data-val="mastery">
+          <div class="card-select-body">
+            <span class="card-select-title">Mestring</span>
+            <span class="card-select-desc">Jeg vil utvikle meg som idrettsutøver.</span>
+          </div>
+          <div class="check-ring">
+            <svg width="14" height="10" viewBox="0 0 14 10" fill="none"><path d="M1 5L5 9L13 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+        </button>
+        <button class="card-select" data-val="perform">
+          <div class="card-select-body">
+            <span class="card-select-title">Prestasjon</span>
+            <span class="card-select-desc">Jeg fokuserer å prestere på toppnivå i idretten min.</span>
+          </div>
+          <div class="check-ring">
+            <svg width="14" height="10" viewBox="0 0 14 10" fill="none"><path d="M1 5L5 9L13 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+        </button>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn-cta dim" id="focus-btn">Fortsett</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SCREEN 2 – PRIORITIZATION ═══════════════ -->
+  <div class="screen" id="s2">
+    <div class="status-bar">
+      <span class="status-time">9:41</span>
+      <div class="status-icons">
+        <svg width="20" height="12" viewBox="0 0 20 12" fill="white"><rect x="0" y="8" width="3.5" height="4" rx="0.5"/><rect x="5" y="5" width="3.5" height="7" rx="0.5"/><rect x="10" y="2" width="3.5" height="10" rx="0.5"/><rect x="15" y="0" width="3.5" height="12" rx="0.5" opacity="0.3"/></svg>
+        <svg width="16" height="13" viewBox="0 0 16 13" fill="white"><path d="M8 2.5C5.5 2.5 3.2 3.5 1.5 5.2L0 3.7C2.1 1.4 5 0 8 0s5.9 1.4 8 3.7L14.5 5.2C12.8 3.5 10.5 2.5 8 2.5z"/><path d="M8 6.5c-1.4 0-2.7.5-3.7 1.4L3 6.5C4.4 5.1 6.1 4.2 8 4.2s3.6.9 5 2.3L11.7 7.9C10.7 7 9.4 6.5 8 6.5z"/><circle cx="8" cy="11" r="2"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="3.5" stroke="white" stroke-opacity="0.4"/><rect x="2" y="2" width="15" height="9" rx="2" fill="white"/><path d="M24.5 4.5v4a2 2 0 0 0 0-4z" fill="white" opacity="0.5"/></svg>
+      </div>
+    </div>
+    <div class="page-top">
+      <button class="btn-back" id="s2-back">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M19 12H5M11 6l-6 6 6 6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <div class="progress">
+        <div class="progress-step on"></div>
+        <div class="progress-step on"></div>
+        <div class="progress-step"></div>
+        <div class="progress-step"></div>
+      </div>
+    </div>
+    <div class="page-body">
+      <h2 class="page-title" id="prio-title">Hva vil du bli bedre på mentalt?</h2>
+      <div class="card-list" id="prio-list"></div>
+      <div class="spacer"></div>
+      <button class="btn-cta dim" id="prio-btn">Fortsett</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SCREEN 3 – STRENGTH ═══════════════ -->
+  <div class="screen" id="s3">
+    <div class="status-bar">
+      <span class="status-time">9:41</span>
+      <div class="status-icons">
+        <svg width="20" height="12" viewBox="0 0 20 12" fill="white"><rect x="0" y="8" width="3.5" height="4" rx="0.5"/><rect x="5" y="5" width="3.5" height="7" rx="0.5"/><rect x="10" y="2" width="3.5" height="10" rx="0.5"/><rect x="15" y="0" width="3.5" height="12" rx="0.5" opacity="0.3"/></svg>
+        <svg width="16" height="13" viewBox="0 0 16 13" fill="white"><path d="M8 2.5C5.5 2.5 3.2 3.5 1.5 5.2L0 3.7C2.1 1.4 5 0 8 0s5.9 1.4 8 3.7L14.5 5.2C12.8 3.5 10.5 2.5 8 2.5z"/><path d="M8 6.5c-1.4 0-2.7.5-3.7 1.4L3 6.5C4.4 5.1 6.1 4.2 8 4.2s3.6.9 5 2.3L11.7 7.9C10.7 7 9.4 6.5 8 6.5z"/><circle cx="8" cy="11" r="2"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="3.5" stroke="white" stroke-opacity="0.4"/><rect x="2" y="2" width="15" height="9" rx="2" fill="white"/><path d="M24.5 4.5v4a2 2 0 0 0 0-4z" fill="white" opacity="0.5"/></svg>
+      </div>
+    </div>
+    <div class="page-top">
+      <button class="btn-back" id="s3-back">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M19 12H5M11 6l-6 6 6 6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <div class="progress">
+        <div class="progress-step on"></div>
+        <div class="progress-step on"></div>
+        <div class="progress-step on"></div>
+        <div class="progress-step"></div>
+      </div>
+    </div>
+    <div class="page-body">
+      <h2 class="page-title" id="strength-title"></h2>
+      <div class="card-list" id="strength-list"></div>
+      <div class="spacer"></div>
+      <button class="btn-cta dim" id="strength-btn">Fortsett</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SCREEN 4 – SUMMARY ═══════════════ -->
+  <div class="screen" id="s4">
+    <div class="status-bar">
+      <span class="status-time">9:41</span>
+      <div class="status-icons">
+        <svg width="20" height="12" viewBox="0 0 20 12" fill="white"><rect x="0" y="8" width="3.5" height="4" rx="0.5"/><rect x="5" y="5" width="3.5" height="7" rx="0.5"/><rect x="10" y="2" width="3.5" height="10" rx="0.5"/><rect x="15" y="0" width="3.5" height="12" rx="0.5" opacity="0.3"/></svg>
+        <svg width="16" height="13" viewBox="0 0 16 13" fill="white"><path d="M8 2.5C5.5 2.5 3.2 3.5 1.5 5.2L0 3.7C2.1 1.4 5 0 8 0s5.9 1.4 8 3.7L14.5 5.2C12.8 3.5 10.5 2.5 8 2.5z"/><path d="M8 6.5c-1.4 0-2.7.5-3.7 1.4L3 6.5C4.4 5.1 6.1 4.2 8 4.2s3.6.9 5 2.3L11.7 7.9C10.7 7 9.4 6.5 8 6.5z"/><circle cx="8" cy="11" r="2"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="3.5" stroke="white" stroke-opacity="0.4"/><rect x="2" y="2" width="15" height="9" rx="2" fill="white"/><path d="M24.5 4.5v4a2 2 0 0 0 0-4z" fill="white" opacity="0.5"/></svg>
+      </div>
+    </div>
+    <div class="page-top">
+      <button class="btn-back" id="s4-back">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M19 12H5M11 6l-6 6 6 6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <div class="progress">
+        <div class="progress-step on"></div>
+        <div class="progress-step on"></div>
+        <div class="progress-step on"></div>
+        <div class="progress-step on"></div>
+      </div>
+    </div>
+    <div class="page-body" style="gap: 24px; display: flex; flex-direction: column;">
+      <div style="height: 8px;"></div>
+      <h2 style="font-size:36px; font-weight:600; color:white; line-height:1.15;">Tusen takk, Erik!</h2>
+      <p class="summary-intro">Basert på dine svar har vi blitt mer kjent med deg, og dine tanker og mål om idretten.</p>
+      <ol class="summary-points" id="summary-list"></ol>
+      <div class="spacer"></div>
+      <button class="btn-cta" id="finish-btn">Gå til MM Sport</button>
+    </div>
+  </div>
+
+</div><!-- /phone -->
+
+<script>
+  /* ── Content data ── */
+  const DATA = {
+    prioritization: {
+      social: {
+        title: 'Hva vil du bli bedre på mentalt?',
+        cards: [
+          { desc: 'Bli bedre til å være meg selv',                  tag: 'Selvtillit'    },
+          { desc: 'Bli bedre til å finne motivasjon',               tag: 'Motivasjon'    },
+          { desc: 'Bli bedre til å få med meg det som skjer',       tag: 'Konsentrasjon' },
+          { desc: 'Bli bedre til å lære',                           tag: 'Utvikling'     },
+          { desc: 'Bli bedre til å skape trivsel',                  tag: 'Trivsel'       },
+          { desc: 'Bli bedre til å skape samhold',                  tag: 'Samarbeid'     },
+        ]
+      },
+      mastery: {
+        title: 'Hva vil du bli bedre på mentalt?',
+        cards: [
+          { desc: 'Bli bedre til å tro på egne ferdigheter',        tag: 'Selvtillit'    },
+          { desc: 'Bli bedre til å holde motivasjonen oppe',        tag: 'Motivasjon'    },
+          { desc: 'Bli bedre til å fokusere fullt ut',              tag: 'Konsentrasjon' },
+          { desc: 'Bli bedre til å ta imot tilbakemeldinger',       tag: 'Utvikling'     },
+          { desc: 'Bli bedre til å lære av egne feil',              tag: 'Læring'        },
+          { desc: 'Bli bedre til å takle motgang',                  tag: 'Resiliens'     },
+        ]
+      },
+      perform: {
+        title: 'Hva vil du bli bedre på mentalt?',
+        cards: [
+          { desc: 'Bli bedre til å prestere under press',           tag: 'Prestasjon'    },
+          { desc: 'Bli bedre til å kontrollere nervøsiteten',       tag: 'Ro'            },
+          { desc: 'Bli bedre til å fokusere i konkurranse',         tag: 'Konsentrasjon' },
+          { desc: 'Bli bedre til å komme tilbake etter feil',       tag: 'Resiliens'     },
+          { desc: 'Bli bedre til å ta raske og gode beslutninger',  tag: 'Beslutning'    },
+          { desc: 'Bli bedre til å lede laget mentalt',             tag: 'Lederskap'     },
+        ]
+      }
+    },
+    strength: {
+      social: {
+        title: 'Hvordan er du når du har det gøyest med idretten din?',
+        cards: [
+          'Jeg er avslappet og i flytsonen',
+          'Jeg gir alt for laget',
+          'Jeg er positiv og smilende',
+          'Jeg løfter stemningen på laget',
+          'Jeg er leken og kreativ',
+          'Jeg er trygg og åpen',
+        ]
+      },
+      mastery: {
+        title: 'Hvordan er du i dine beste utviklingsperioder?',
+        cards: [
+          'Jeg er fokusert og målrettet',
+          'Jeg er åpen for tilbakemeldinger',
+          'Jeg er nysgjerrig og lærevillig',
+          'Jeg er tålmodig og utholdende',
+          'Jeg er disiplinert og strukturert',
+          'Jeg er motivert og engasjert',
+        ]
+      },
+      perform: {
+        title: 'Hvordan er du når du presterer på ditt beste?',
+        cards: [
+          'Jeg går på autopilot',
+          'Jeg er aggressiv og klar',
+          'Jeg er fokusert og stille',
+          'Jeg er modig og tar risiko',
+          'Jeg er rolig under press',
+          'Jeg er en mental leder på banen',
+        ]
+      }
+    },
+    focusLabels: {
+      social:  'det sosiale i idretten',
+      mastery: 'mestring og utvikling',
+      perform: 'å prestere på toppnivå',
+    },
+    summaryLine1: {
+      social:  (p) => `Du er en person som setter <a href="#">samholdet</a> høyest, og ønsker å jobbe med din <a href="#">${p}</a>.`,
+      mastery: (p) => `Du er en person som jobber målrettet med å <a href="#">mestre idretten din</a>, med fokus på <a href="#">${p}</a>.`,
+      perform: (p) => `Du er en person som jobber målrettet med idretten din for å kunne <a href="#">prestere på et høyt nivå</a>.`,
+    },
+    summaryLine2: {
+      social:  (p) => `Fokuset ditt for den mentale treningen er å <a href="#">styrke det sosiale</a> og bygge bedre <a href="#">${p.toLowerCase()}</a>.`,
+      mastery: (p) => `Fokuset ditt for den mentale treningen er å <a href="#">utvikle deg</a> og styrke din <a href="#">${p.toLowerCase()}</a>.`,
+      perform: (p) => `Fokuset ditt for den mentale treningen er å <a href="#">prestere under press</a> og bli en <a href="#">mental leder på banen</a>.`,
+    },
+    summaryLine3: {
+      social:  (s) => `Når du er på ditt beste er du <a href="#">${s.toLowerCase()}</a>.`,
+      mastery: (s) => `Når du er i sonen og utvikler deg mest er du <a href="#">${s.toLowerCase()}</a>.`,
+      perform: (s) => `Når du er i sonen og på ditt beste er du <a href="#">${s.toLowerCase()}</a>.`,
+    }
+  };
+
+  /* ── State ── */
+  const state = {
+    screen: 0,
+    focus: null,
+    priority: null,
+    strength: null,
+  };
+
+  /* ── Navigation ── */
+  function goTo(n, back = false) {
+    const cur = document.getElementById('s' + state.screen);
+    const nxt = document.getElementById('s' + n);
+    cur.classList.add(back ? 'exit-back' : 'exit');
+    nxt.style.transform = back ? 'translateX(-32px)' : 'translateX(32px)';
+    nxt.style.opacity   = '0';
+    nxt.classList.remove('active');
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        nxt.style.transform = '';
+        nxt.style.opacity   = '';
+        nxt.classList.add('active');
+        // Scroll inner body to top
+        const body = nxt.querySelector('.page-body');
+        if (body) body.scrollTop = 0;
+        setTimeout(() => {
+          cur.classList.remove('exit', 'exit-back');
+        }, 320);
+      });
+    });
+    state.screen = n;
+  }
+
+  /* ── Screen 0 → 1 ── */
+  document.getElementById('intro-btn').addEventListener('click', () => goTo(1));
+
+  /* ── Screen 1 (focus) ── */
+  document.getElementById('s1-back').addEventListener('click', () => goTo(0, true));
+
+  document.getElementById('focus-list').addEventListener('click', e => {
+    const card = e.target.closest('.card-select');
+    if (!card) return;
+    document.querySelectorAll('#focus-list .card-select').forEach(c => c.classList.remove('on'));
+    card.classList.add('on');
+    state.focus = card.dataset.val;
+    document.getElementById('focus-btn').classList.remove('dim');
+  });
+
+  document.getElementById('focus-btn').addEventListener('click', () => {
+    if (!state.focus) return;
+    buildPrioScreen();
+    goTo(2);
+  });
+
+  /* ── Screen 2 (prioritization) ── */
+  document.getElementById('s2-back').addEventListener('click', () => goTo(1, true));
+
+  function buildPrioScreen() {
+    const d = DATA.prioritization[state.focus];
+    document.getElementById('prio-title').textContent = d.title;
+    document.getElementById('prio-list').innerHTML = d.cards.map((c, i) => `
+      <button class="card-priority" data-tag="${c.tag}">
+        <div class="card-priority-body">
+          <span class="card-priority-desc">${c.desc}</span>
+          <span class="tag">${c.tag}</span>
+        </div>
+        <div class="drag-icon">
+          <svg width="22" height="16" viewBox="0 0 22 16" fill="none">
+            <path d="M1 2h20M1 8h20M1 14h20" stroke="white" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </button>
+    `).join('');
+    state.priority = null;
+    document.getElementById('prio-btn').classList.add('dim');
+  }
+
+  document.getElementById('prio-list').addEventListener('click', e => {
+    const card = e.target.closest('.card-priority');
+    if (!card) return;
+    document.querySelectorAll('#prio-list .card-priority').forEach(c => c.classList.remove('on'));
+    card.classList.add('on');
+    state.priority = card.dataset.tag;
+    document.getElementById('prio-btn').classList.remove('dim');
+  });
+
+  document.getElementById('prio-btn').addEventListener('click', () => {
+    if (!state.priority) return;
+    buildStrengthScreen();
+    goTo(3);
+  });
+
+  /* ── Screen 3 (strength) ── */
+  document.getElementById('s3-back').addEventListener('click', () => goTo(2, true));
+
+  function buildStrengthScreen() {
+    const d = DATA.strength[state.focus];
+    document.getElementById('strength-title').textContent = d.title;
+    document.getElementById('strength-list').innerHTML = d.cards.map(text => `
+      <button class="card-strength" data-text="${text}">
+        <span class="card-strength-text">${text}</span>
+      </button>
+    `).join('');
+    state.strength = null;
+    document.getElementById('strength-btn').classList.add('dim');
+  }
+
+  document.getElementById('strength-list').addEventListener('click', e => {
+    const card = e.target.closest('.card-strength');
+    if (!card) return;
+    document.querySelectorAll('#strength-list .card-strength').forEach(c => c.classList.remove('on'));
+    card.classList.add('on');
+    state.strength = card.dataset.text;
+    document.getElementById('strength-btn').classList.remove('dim');
+  });
+
+  document.getElementById('strength-btn').addEventListener('click', () => {
+    if (!state.strength) return;
+    buildSummary();
+    goTo(4);
+  });
+
+  /* ── Screen 4 (summary) ── */
+  document.getElementById('s4-back').addEventListener('click', () => goTo(3, true));
+
+  function buildSummary() {
+    const f = state.focus;
+    const p = state.priority;
+    const s = state.strength;
+    document.getElementById('summary-list').innerHTML = `
+      <li>${DATA.summaryLine1[f](p)}</li>
+      <li>${DATA.summaryLine2[f](p)}</li>
+      <li>${DATA.summaryLine3[f](s)}</li>
+    `;
+  }
+
+  document.getElementById('finish-btn').addEventListener('click', () => {
+    // Restart demo
+    state.focus = null;
+    state.priority = null;
+    state.strength = null;
+    document.querySelectorAll('.card-select').forEach(c => c.classList.remove('on'));
+    document.getElementById('focus-btn').classList.add('dim');
+    goTo(0, true);
+  });
+</script>
 </body>
 </html>
