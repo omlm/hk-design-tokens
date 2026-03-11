@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "onboarding-prototype",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["serve", "-p", "3456", "HK Core"],
+      "port": 3456
+    }
+  ]
+}
